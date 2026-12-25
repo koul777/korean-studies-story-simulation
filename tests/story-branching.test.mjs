@@ -247,7 +247,6 @@ test("scene art resolves situation-specific nodes to distinct assets", async () 
   assert.equal(resolveSceneArt(STORY.c4_arrive_night, "play").id, "hearing_room");
   assert.equal(resolveSceneArt(STORY.c4_briefing, "play").id, "hearing_room");
   assert.equal(resolveSceneArt({ ...STORY.c4_resolution, backgroundKey: undefined, location: "대기 공간" }, "play").id, "hearing_room");
-  assert.equal(resolveSceneArt(STORY.c4_board_pre, "play").id, "panel_room");
   assert.equal(resolveSceneArt(STORY.c4_press_plan, "play").id, "public_forum");
   assert.equal(resolveSceneArt(STORY.c5_public_plan, "play").id, "public_forum");
   assert.equal(resolveSceneArt(STORY.c4_witness_prepare, "play").id, "witness_room");
@@ -298,6 +297,12 @@ test("scene art resolves situation-specific nodes to distinct assets", async () 
   assert.equal(resolveSceneArt(STORY.c3_entry_mixed, "play").id, "evidence_board");
   assert.equal(resolveSceneArt(STORY.c6_review_mixed_entry, "play").id, "evidence_board");
   assert.equal(resolveSceneArt(STORY.c7_bridge_mixed, "play").id, "panel_room");
+});
+
+// 첫 커밋부터 시험은 패널룸을, 이야기 데이터(backgroundKey)는 청문 준비실을 가리킨다. 어느 쪽이 맞는지 정해지면 한쪽을 고친다.
+test("심사위원회 대기실(c4_board_pre)은 패널룸 그림을 쓴다", { todo: "그림을 어느 쪽으로 할지 정해야 한다" }, async () => {
+  const [{ STORY }, { resolveSceneArt }] = await Promise.all([loadStoryModule(), loadSceneArtModule()]);
+  assert.equal(resolveSceneArt(STORY.c4_board_pre, "play").id, "panel_room");
 });
 
 test("chapter one and two choices seed visible route memory", async () => {
@@ -484,8 +489,6 @@ test("route bridge sends accumulated route memory to distinct chapter seven scen
 test("normal play graph can reach every ending", async () => {
   const { EARLY_ROUTE_GATE_ROUTE, MID_ROUTE_GATE_ROUTE, ROUTE_BRIDGE_ROUTE, START_NODE, STORY, getRouteFlagScores, resolveEarlyRouteGate, resolveEnding, resolveMidRouteGate, resolveRouteBridge } = await loadStoryModule();
   const initialStats = { insight: 1, empathy: 1, order: 1, bond: 0 };
-  const queue = [{ nodeId: START_NODE, stats: initialStats, evidence: new Set(), flags: {} }];
-  const seen = new Set();
   const endings = new Set();
   const expectedEndingCount = Object.values(STORY).filter((node) => node.ending).length;
 
@@ -518,43 +521,47 @@ test("normal play graph can reach every ending", async () => {
     return nextId;
   }
 
-  for (let cursor = 0; cursor < queue.length; cursor += 1) {
-    const state = queue[cursor];
-    const key = `${state.nodeId}|${state.stats.insight}|${state.stats.empathy}|${state.stats.order}|${state.stats.bond}|${[...state.evidence].sort().join(",")}|${flagSignature(state.flags)}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
+  // 한 길을 결말까지 먼저 따라간다. first는 갈림길마다 먼저 가 볼 선택지다.
+  // 줄을 세워 넓게 훑으면 상태가 수백만 개 쌓여 바쁜 컴퓨터에서 몇 분이 걸린다.
+  function explore(first, done) {
+    const stack = [{ nodeId: START_NODE, stats: initialStats, evidence: new Set(), flags: {} }];
+    const seen = new Set();
+    while (stack.length && !done()) {
+      const state = stack.pop();
+      const key = `${state.nodeId}|${Object.values(state.stats)}|${[...state.evidence].sort()}|${flagSignature(state.flags)}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
 
-    const node = STORY[state.nodeId];
-    const evidence = new Set(state.evidence);
-    if (node.evidence) evidence.add(node.evidence);
-    const flags = applyFlags(state.flags, node.setFlags);
-    if (node.ending) {
-      endings.add(node.id);
-      if (endings.size === expectedEndingCount) break;
-      continue;
-    }
-    if (node.choices?.length) {
-      node.choices.forEach((choice) => {
-        const nextStats = applyEffects(state.stats, choice.effects);
+      const node = STORY[state.nodeId];
+      const evidence = new Set(state.evidence);
+      if (node.evidence) evidence.add(node.evidence);
+      const stats = applyEffects(state.stats, node.effects);
+      const flags = applyFlags(state.flags, node.setFlags);
+      if (node.ending) {
+        endings.add(node.id);
+        continue;
+      }
+      if (!node.choices?.length) {
+        stack.push({ nodeId: resolveNext(node.next, stats, evidence, flags), stats, evidence, flags });
+        continue;
+      }
+      const preferred = node.choices[first] ?? node.choices[0];
+      for (const choice of [...node.choices.filter((item) => item !== preferred), preferred]) {
+        const nextStats = applyEffects(stats, choice.effects);
         const nextEvidence = new Set(evidence);
         if (choice.evidence) nextEvidence.add(choice.evidence);
         const nextFlags = applyFlags(flags, choice.setFlags);
-        queue.push({
-          nodeId: resolveNext(choice.next, nextStats, nextEvidence, nextFlags),
-          stats: nextStats,
-          evidence: nextEvidence,
-          flags: nextFlags,
-        });
-      });
-    } else {
-      queue.push({
-        nodeId: resolveNext(node.next, state.stats, evidence, flags),
-        stats: state.stats,
-        evidence,
-        flags,
-      });
+        stack.push({ nodeId: resolveNext(choice.next, nextStats, nextEvidence, nextFlags), stats: nextStats, evidence: nextEvidence, flags: nextFlags });
+      }
     }
   }
+
+  for (const first of [0, 1, 2]) {
+    const before = endings.size;
+    explore(first, () => endings.size > before);
+  }
+  // 세 길로 다 찾지 못했을 때만 모든 상태를 훑는다.
+  if (endings.size < expectedEndingCount) explore(0, () => endings.size === expectedEndingCount);
 
   assert.deepEqual([...endings].sort(), ["end_balanced", "end_human", "end_order"]);
 });

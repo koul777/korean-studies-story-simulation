@@ -85,4 +85,4 @@ The story scenes now use illustrated, location-specific backgrounds instead of a
 - `reconciliation-desk.png`: restorative counseling desk
 - `censure-chamber.png`: procedural review chamber
 
-The original SVG scene files remain available as fallbacks. The current visual pass is published on `main` with full-bleed compositing, calmer lower dialogue space, and a reserved right-middle area for choices.
+The game loads the `.webp` copy of each illustration (quality 90, about one seventh of the PNG size). The PNG files above are the untouched originals; after replacing one, run `node improve/images.mjs make 90` to refresh its copy. The original SVG scene files remain available as fallbacks. The current visual pass is published on `main` with full-bleed compositing, calmer lower dialogue space, and a reserved right-middle area for choices.

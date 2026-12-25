@@ -78,6 +78,7 @@ function walk(profile) {
     nodes.push(nodeId);
     chapters.add(node.chapter);
     if (node.evidence) evidence.add(node.evidence);
+    stats = applyEffects(stats, node.effects);
     flags = applyFlags(flags, node.setFlags);
     if (node.ending) {
       return {
@@ -151,13 +152,14 @@ function findReachableEndings() {
     if (!node) throw new Error(`Missing node ${state.nodeId}`);
     const evidence = new Set(state.evidence);
     if (node.evidence) evidence.add(node.evidence);
+    const stats = applyEffects(state.stats, node.effects);
     const flags = applyFlags(state.flags, node.setFlags);
     const nodeCount = state.nodeCount + 1;
 
     if (node.ending) {
       endings[node.id] ||= {
         endingType: node.ending,
-        stats: state.stats,
+        stats,
         evidenceCount: evidence.size,
         flags,
         routeScores: getRouteFlagScores(flags),
@@ -170,7 +172,7 @@ function findReachableEndings() {
 
     if (node.choices?.length) {
       node.choices.forEach((choice) => {
-        const nextStats = applyEffects(state.stats, choice.effects);
+        const nextStats = applyEffects(stats, choice.effects);
         const nextEvidence = new Set(evidence);
         if (choice.evidence) nextEvidence.add(choice.evidence);
         const nextFlags = applyFlags(flags, choice.setFlags);
@@ -185,11 +187,11 @@ function findReachableEndings() {
         });
       });
     } else {
-      const nextId = resolveNext(node.next, state.stats, evidence, flags);
+      const nextId = resolveNext(node.next, stats, evidence, flags);
       if (!nextId) throw new Error(`Node ${node.id} has no next route`);
       queue.push({
         nodeId: nextId,
-        stats: state.stats,
+        stats,
         evidence,
         flags,
         nodeCount,

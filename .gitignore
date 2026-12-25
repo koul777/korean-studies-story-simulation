@@ -39,17 +39,28 @@ reports/visual-*
 /*.png
 /*.exe
 
+# measuring tools (see README)
+/.tools/
+/.shots/
+/.video/
+/.jobs/
+/.basecopy/
+/.srv*
+/.build*.log
+
 # env files (can opt-in for committing if needed)
 .env*
 
 # vercel
 .vercel
-/.openai/
+/.openai/*
+!/.openai/hosting.json
 
 # typescript
 next-env.d.ts
 /dist/
-/build/
+/build/*
+!/build/sites-vite-plugin.ts
 /.wrangler/
 /outputs/
 /work/

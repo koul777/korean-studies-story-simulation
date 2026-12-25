@@ -30,6 +30,8 @@ type SceneTone = "office" | "forest" | "archive" | "maze" | "hearing" | "public"
 export type SceneArt = {
   id: SceneArtKey;
   image: string;
+  /** image를 받지 못했을 때 대신 쓰는 그림 */
+  fallback?: string;
   title: string;
   kicker: string;
   tone: SceneTone;
@@ -40,7 +42,8 @@ export type SceneArt = {
 export const SCENE_ART: Record<SceneArtKey, SceneArt> = {
   office_day: {
     id: "office_day",
-    image: "/game/scenes/generated/office-briefing.png",
+    image: "/game/scenes/generated/office-briefing.webp",
+    fallback: "/game/scenes/office-briefing.svg",
     title: "이상 징후 브리핑룸",
     kicker: "HR INCIDENT ROOM",
     tone: "office",
@@ -49,7 +52,8 @@ export const SCENE_ART: Record<SceneArtKey, SceneArt> = {
   },
   server_room: {
     id: "server_room",
-    image: "/game/scenes/generated/server-room.png",
+    image: "/game/scenes/generated/server-room.webp",
+    fallback: "/game/scenes/server-room.svg",
     title: "로그 추적 서버실",
     kicker: "LIVE TRACE",
     tone: "maze",
@@ -76,7 +80,8 @@ export const SCENE_ART: Record<SceneArtKey, SceneArt> = {
   },
   archive_log: {
     id: "archive_log",
-    image: "/game/scenes/generated/archive-log.png",
+    image: "/game/scenes/generated/archive-log.webp",
+    fallback: "/game/scenes/archive-log.svg",
     title: "과거 기록 보관소",
     kicker: "ARCHIVE LOG",
     tone: "archive",
@@ -103,7 +108,8 @@ export const SCENE_ART: Record<SceneArtKey, SceneArt> = {
   },
   maze_core: {
     id: "maze_core",
-    image: "/game/scenes/generated/regulation-labyrinth.png",
+    image: "/game/scenes/generated/regulation-labyrinth.webp",
+    fallback: "/game/scenes/regulation-labyrinth.svg",
     title: "규정의 미로 핵심부",
     kicker: "RULE MAZE",
     tone: "maze",
@@ -112,7 +118,8 @@ export const SCENE_ART: Record<SceneArtKey, SceneArt> = {
   },
   hearing_room: {
     id: "hearing_room",
-    image: "/game/scenes/generated/hearing-room.png",
+    image: "/game/scenes/generated/hearing-room.webp",
+    fallback: "/game/scenes/hearing-room.svg",
     title: "비공개 청문 준비실",
     kicker: "HEARING ROOM",
     tone: "hearing",
@@ -130,7 +137,8 @@ export const SCENE_ART: Record<SceneArtKey, SceneArt> = {
   },
   public_forum: {
     id: "public_forum",
-    image: "/game/scenes/generated/public-forum.png",
+    image: "/game/scenes/generated/public-forum.webp",
+    fallback: "/game/scenes/public-forum.svg",
     title: "공개 심의 포럼",
     kicker: "PUBLIC FORUM",
     tone: "public",
@@ -148,7 +156,8 @@ export const SCENE_ART: Record<SceneArtKey, SceneArt> = {
   },
   evidence_board: {
     id: "evidence_board",
-    image: "/game/scenes/generated/evidence-board.png",
+    image: "/game/scenes/generated/evidence-board.webp",
+    fallback: "/game/scenes/evidence-board.svg",
     title: "증거 연결 보드",
     kicker: "EVIDENCE BOARD",
     tone: "hearing",
@@ -157,7 +166,8 @@ export const SCENE_ART: Record<SceneArtKey, SceneArt> = {
   },
   cctv_room: {
     id: "cctv_room",
-    image: "/game/scenes/generated/cctv-room.png",
+    image: "/game/scenes/generated/cctv-room.webp",
+    fallback: "/game/scenes/cctv-room.svg",
     title: "보안 카메라 검토실",
     kicker: "CCTV REVIEW",
     tone: "hearing",
@@ -175,7 +185,8 @@ export const SCENE_ART: Record<SceneArtKey, SceneArt> = {
   },
   witness_room: {
     id: "witness_room",
-    image: "/game/scenes/generated/witness-room.png",
+    image: "/game/scenes/generated/witness-room.webp",
+    fallback: "/game/scenes/witness-room.svg",
     title: "목격자 조정실",
     kicker: "WITNESS ROOM",
     tone: "archive",
@@ -220,7 +231,8 @@ export const SCENE_ART: Record<SceneArtKey, SceneArt> = {
   },
   reconciliation_desk: {
     id: "reconciliation_desk",
-    image: "/game/scenes/generated/reconciliation-desk.png",
+    image: "/game/scenes/generated/reconciliation-desk.webp",
+    fallback: "/game/scenes/reconciliation-desk.svg",
     title: "회복 조정 테이블",
     kicker: "RECOVERY DESK",
     tone: "verdict",
@@ -229,7 +241,8 @@ export const SCENE_ART: Record<SceneArtKey, SceneArt> = {
   },
   censure_chamber: {
     id: "censure_chamber",
-    image: "/game/scenes/generated/censure-chamber.png",
+    image: "/game/scenes/generated/censure-chamber.webp",
+    fallback: "/game/scenes/censure-chamber.svg",
     title: "절차 문책 심의실",
     kicker: "CENSURE CHAMBER",
     tone: "hearing",
@@ -238,7 +251,8 @@ export const SCENE_ART: Record<SceneArtKey, SceneArt> = {
   },
   reform_blueprint: {
     id: "reform_blueprint",
-    image: "/game/scenes/generated/reform-blueprint.png",
+    image: "/game/scenes/generated/reform-blueprint.webp",
+    fallback: "/game/scenes/reform-blueprint.svg",
     title: "재발방지 설계실",
     kicker: "REFORM BLUEPRINT",
     tone: "public",

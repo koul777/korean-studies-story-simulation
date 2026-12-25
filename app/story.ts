@@ -110,6 +110,8 @@ export type StoryNode = {
   text: string;
   next?: string;
   choices?: Choice[];
+  /** 이 장면에 들어올 때 한 번 더해지는 점수 */
+  effects?: Partial<StoryStats>;
   evidence?: string;
   setFlags?: Partial<Record<StoryFlag, boolean>>;
   document?: boolean;

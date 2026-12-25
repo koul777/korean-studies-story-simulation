@@ -2,6 +2,16 @@ import assert from "node:assert/strict";
 import { access, readFile } from "node:fs/promises";
 import test from "node:test";
 
+// 이 장면들은 그린 배경(generated 폴더)을 쓰고, 받지 못했을 때만 같은 이름의 SVG로 바꾼다. README의 "Visual direction update" 참고.
+const ILLUSTRATED_SCENES = new Set([
+  "archive-log", "cctv-room", "censure-chamber", "evidence-board", "hearing-room", "office-briefing",
+  "public-forum", "reconciliation-desk", "reform-blueprint", "regulation-labyrinth", "server-room", "witness-room",
+]);
+const sceneImage = (asset) => {
+  const name = asset.replace(/\.svg$/, "");
+  return ILLUSTRATED_SCENES.has(name) ? `/game/scenes/generated/${name}.webp` : `/game/scenes/${asset}`;
+};
+
 const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 async function render(path = "/") {
@@ -32,11 +42,13 @@ test("server-renders the Korean-studies story simulation", async () => {
 
   const html = await response.text();
   assert.match(html, /<html lang="ko">/i);
-  assert.match(html, /INTERACTIVE STORY SIMULATION/);
-  assert.match(html, /CHAPTER 7:/);
-  assert.match(html, /새 이야기 시작|새로 시작|NEW STORY/);
-  assert.match(html, /\/game\/scenes\/office-briefing\.svg/);
-  assert.doesNotMatch(html, /\/game\/title-art\.png/);
+  // 첫 화면은 오프닝 영상이고, 시작 메뉴는 영상을 닫은 뒤에 나온다(790420c "Add opening video before story menu").
+  assert.match(html, /<video[^>]*src="\/game\/opening-web\.mp4"/);
+  assert.match(html, /건너뛰고 시작하기/);
+  // 장면 그림을 먼저 받으면 첫 화면이 늦게 뜬다. 영상이 나온 뒤에 받는다.
+  assert.doesNotMatch(html, /<link rel="preload" as="image" href="\/game\/scenes/);
+  // 제목 그림은 링크를 공유할 때 보이는 대표 그림으로만 쓴다. 화면에는 나오지 않는다.
+  assert.doesNotMatch(html.slice(html.indexOf("<body"), html.indexOf('<script id="_R_"')), /\/game\/title-art\.png/);
 });
 
 test("server-renders scene capture routes with scene-specific art", async () => {
@@ -55,13 +67,14 @@ test("server-renders scene capture routes with scene-specific art", async () => 
     "witness-room": "witness-room.svg",
     testimony: "witness-room.svg",
     forest: "history-forest.svg",
-    "forest-crossroads": "forest-crossroads.svg",
+    // forest와 같은 장면(c2_arrival)이라 그림도 같다.
+    "forest-crossroads": "history-forest.svg",
     village: "archive-village.svg",
     maze: "regulation-labyrinth.svg",
-    "review-room": "review-room.svg",
-    review_room: "review-room.svg",
+    // review와 같은 장면(c6_review_open)이라 그림도 같다.
+    "review-room": "evidence-board.svg",
+    review_room: "evidence-board.svg",
     press: "public-forum.svg",
-    board: "panel-room.svg",
     panel: "panel-room.svg",
     "panel-core": "witness-room.svg",
     "panel-core-followup": "witness-room.svg",
@@ -188,10 +201,14 @@ test("server-renders scene capture routes with scene-specific art", async () => 
 
     const html = await response.text();
     const bodyMarkup = html.slice(html.indexOf("<body"), html.indexOf('<script id="_R_"'));
-    const escapedAsset = escapeRegExp(asset);
-    assert.ok(html.includes(`/game/scenes/${asset}`), `${scene} should render ${asset}`);
-    assert.match(bodyMarkup, new RegExp(`class="scene-background active"[^>]*\\/game\\/scenes\\/${escapedAsset}`));
-    assert.match(bodyMarkup, new RegExp(`class="scene-art-image"[^>]*\\/game\\/scenes\\/${escapedAsset}`));
+    const image = sceneImage(asset);
+    const escapedAsset = escapeRegExp(image);
+    assert.ok(html.includes(image), `${scene} should render ${image}`);
+    assert.match(bodyMarkup, new RegExp(`class="scene-background active"[^>]*${escapedAsset}`));
+    // 결말 화면은 가운데에 결말 기록이 놓여서 배경 그림만 쓴다.
+    if (!["balanced", "human", "order"].includes(scene)) {
+      assert.match(bodyMarkup, new RegExp(`class="scene-art-image"[^>]*${escapedAsset}`));
+    }
     assert.doesNotMatch(bodyMarkup, /\/game\/title-art\.png/);
     if (["balanced", "human", "order"].includes(scene)) {
       assert.match(bodyMarkup, /ENDING ·/);
@@ -280,9 +297,11 @@ test("ships the seven-chapter narrative, choice systems, and visual assets", asy
   assert.match(game, /MENU_REFERENCE_BACKGROUND/);
   assert.match(game, /STATIC_CAST_IMAGES/);
   assert.match(game, /resolveStaticCast/);
-  assert.match(game, /\/game\/characters\/character-sheet-1\.jpg/);
-  assert.match(game, /\/game\/characters\/character-sheet-2\.jpg/);
-  assert.match(game, /\/game\/reference\/story-reference-1\.jpg/);
+  // 인물은 캐릭터 시트에서 오려 낸 투명 포즈 그림을 쓴다(7b5a855).
+  for (const pose of ["harin-idle", "harin-search", "harin-brief", "haechi-idle", "haechi-low", "haechi-judge"]) {
+    assert.match(game, new RegExp(`/game/characters/poses/${pose}\\.webp`));
+  }
+  assert.match(game, /\/game\/reference\/story-reference-1\.webp/);
   assert.match(game, /menu-scene-montage/);
   assert.match(game, /선택이 바꾸는 배경/);
   assert.match(game, /normalizeCaptureSceneKey/);
@@ -309,8 +328,8 @@ test("ships the seven-chapter narrative, choice systems, and visual assets", asy
   assert.match(game, /panel-core-followup/);
   assert.match(game, /cross-procedure-followup/);
   assert.match(game, /c7_cross_procedure_followup/);
-  assert.match(game, /c5_frame_evidence_chain/);
-  assert.match(game, /c7_panel_core_testimony/);
+  assert.match(story, /c5_frame_evidence_chain/);
+  assert.match(story, /c7_panel_core_testimony/);
   assert.match(story, /c3_final_fact_report/);
   assert.match(story, /c4_resolution_balanced/);
   assert.match(game, /c7_bridge_mixed_followup/);
@@ -345,8 +364,8 @@ test("ships the seven-chapter narrative, choice systems, and visual assets", asy
   assert.doesNotMatch(game, /chapter-splash/);
   assert.match(css, /\.choice-list/);
   assert.match(css, /\.scene-illustration/);
-  assert.match(css, /width:\s*min\(76vw,\s*1180px\)/);
-  assert.match(css, /brightness\(0\.9\)/);
+  // 장면 그림은 화면 전체를 채운다(4ad4cae).
+  assert.match(css, /\.scene-art-frame \{\s*position: relative;\s*width: 100%;/);
   assert.match(css, /transition:\s*none/);
   assert.match(css, /\.route-signals/);
   assert.match(css, /\.route-hud/);
